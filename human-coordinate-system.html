@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Human Coordinate System</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Share+Tech+Mono&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap');
+
+:root {
+  --bg: #06080f;
+  --panel: #0c1020;
+  --border: #1c2540;
+  --accent: #c8a96e;
+  --accent2: #4a8fff;
+  --evil: #cc3333;
+  --good: #33cc88;
+  --neutral: #888;
+  --text: #d0c8b8;
+  --dim: #5a6080;
+  --gold: #c8a96e;
+  --white: #e8e0d0;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Crimson Pro', serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Subtle parchment noise */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.3;
+}
+
+/* Star field */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 20% 30%, rgba(200,169,110,0.3), transparent),
+    radial-gradient(1px 1px at 80% 10%, rgba(74,143,255,0.2), transparent),
+    radial-gradient(1px 1px at 50% 80%, rgba(200,169,110,0.15), transparent),
+    radial-gradient(1px 1px at 10% 70%, rgba(74,143,255,0.1), transparent),
+    radial-gradient(1px 1px at 90% 60%, rgba(200,169,110,0.2), transparent);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 40px 20px 80px;
+  position: relative;
+  z-index: 1;
+}
+
+/* HEADER */
+header {
+  text-align: center;
+  margin-bottom: 50px;
+  padding-bottom: 30px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+
+header::after {
+  content: '◆';
+  position: absolute;
+  bottom: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--gold);
+  font-size: 1rem;
+  background: var(--bg);
+  padding: 0 10px;
+}
+
+.logo-line {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 6px;
+  color: var(--dim);
+  margin-bottom: 14px;
+  text-transform: uppercase;
+}
+
+h1 {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.8rem, 5vw, 3.2rem);
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: var(--white);
+  line-height: 1.1;
+  margin-bottom: 10px;
+}
+
+h1 span {
+  background: linear-gradient(135deg, var(--gold), #fff8e8, var(--gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.tagline {
+  font-style: italic;
+  color: var(--dim);
+  font-size: 1.05rem;
+  letter-spacing: 1px;
+}
+
+/* MODE SELECTOR */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 36px;
+}
+
+.mode-tab {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 22px;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.mode-tab::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  transform: scaleX(0);
+  transition: transform 0.3s;
+}
+
+.mode-tab.active, .mode-tab:hover { border-color: var(--gold); }
+.mode-tab.active::before, .mode-tab:hover::before { transform: scaleX(1); }
+
+.mode-tab .tab-icon {
+  font-size: 1.8rem;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.mode-tab .tab-title {
+  font-family: 'Cinzel', serif;
+  font-size: 0.95rem;
+  letter-spacing: 2px;
+  color: var(--white);
+  margin-bottom: 4px;
+}
+
+.mode-tab .tab-sub {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--dim);
+  letter-spacing: 1px;
+}
+
+/* SECTIONS */
+.section { display: none; }
+.section.active { display: block; }
+
+/* QUIZ */
+.quiz-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.progress-bar-wrap {
+  flex: 1;
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--accent2));
+  transition: width 0.4s ease;
+  border-radius: 2px;
+}
+
+.progress-text {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.question-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 30px;
+  margin-bottom: 20px;
+  position: relative;
+  overflow: hidden;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.question-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 100%;
+  background: var(--gold);
+}
+
+.q-number {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--gold);
+  letter-spacing: 2px;
+  margin-bottom: 10px;
+}
+
+.q-text {
+  font-size: 1.2rem;
+  color: var(--white);
+  line-height: 1.5;
+  margin-bottom: 22px;
+  font-weight: 300;
+}
+
+.answers { display: flex; flex-direction: column; gap: 10px; }
+
+.answer-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--text);
+  font-family: 'Crimson Pro', serif;
+  font-size: 1rem;
+  padding: 12px 18px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s;
+  line-height: 1.4;
+}
+
+.answer-btn:hover {
+  background: rgba(200,169,110,0.08);
+  border-color: var(--gold);
+  color: var(--white);
+}
+
+.answer-btn.selected {
+  background: rgba(200,169,110,0.15);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+/* MANUAL MODE */
+.manual-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 600px) { .manual-grid { grid-template-columns: 1fr; } .mode-tabs { grid-template-columns: 1fr; } }
+
+.slider-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 20px;
+}
+
+.slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.slider-name {
+  font-family: 'Cinzel', serif;
+  font-size: 0.85rem;
+  letter-spacing: 2px;
+  color: var(--white);
+}
+
+.slider-val {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 1.1rem;
+  color: var(--gold);
+  min-width: 40px;
+  text-align: right;
+}
+
+.slider-desc {
+  font-size: 0.82rem;
+  color: var(--dim);
+  margin-bottom: 12px;
+  font-style: italic;
+}
+
+.slider-range {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--dim);
+  margin-bottom: 4px;
+}
+
+input[type=range] {
+  width: 100%;
+  -webkit-appearance: none;
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 8px rgba(200,169,110,0.4);
+  transition: transform 0.1s;
+}
+
+input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+/* Paste mode */
+.paste-area {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.paste-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--gold);
+  letter-spacing: 2px;
+  margin-bottom: 10px;
+}
+
+.paste-input-row { display: flex; gap: 12px; }
+
+textarea {
+  flex: 1;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--gold);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.95rem;
+  padding: 12px;
+  resize: none;
+  height: 48px;
+  outline: none;
+  transition: border-color 0.3s;
+}
+
+textarea:focus { border-color: var(--gold); }
+textarea::placeholder { color: var(--dim); }
+
+.hint-box {
+  background: rgba(74,143,255,0.06);
+  border: 1px solid rgba(74,143,255,0.2);
+  border-radius: 3px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+}
+
+.hint-box .hint-title {
+  font-family: 'Cinzel', serif;
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  color: var(--accent2);
+  margin-bottom: 6px;
+}
+
+.hint-box p {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--dim);
+  line-height: 1.6;
+}
+
+.hint-box em {
+  color: var(--text);
+  font-style: normal;
+}
+
+/* ANALYZE BUTTON */
+.analyze-btn {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: 1px solid var(--gold);
+  border-radius: 2px;
+  color: var(--gold);
+  font-family: 'Cinzel', serif;
+  font-size: 1rem;
+  letter-spacing: 4px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.analyze-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s;
+  z-index: 0;
+}
+
+.analyze-btn:hover { color: var(--bg); }
+.analyze-btn:hover::before { transform: scaleX(1); }
+.analyze-btn span { position: relative; z-index: 1; }
+
+/* RESULTS */
+#results { display: none; margin-top: 40px; }
+
+.results-header {
+  text-align: center;
+  margin-bottom: 36px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.results-header h2 {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  letter-spacing: 3px;
+  color: var(--white);
+  margin-bottom: 8px;
+}
+
+.coord-display {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(1rem, 2.5vw, 1.4rem);
+  color: var(--gold);
+  letter-spacing: 3px;
+}
+
+.results-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 640px) { .results-grid { grid-template-columns: 1fr; } }
+
+.result-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 22px;
+  position: relative;
+  overflow: hidden;
+  animation: fadeIn 0.4s ease both;
+}
+
+.result-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(200,169,110,0.2), transparent);
+}
+
+.card-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 3px;
+  color: var(--dim);
+  margin-bottom: 14px;
+  text-transform: uppercase;
+}
+
+/* Radar */
+.radar-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+canvas#radarChart { max-width: 280px; max-height: 280px; }
+
+/* Archetype */
+.archetype-name {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 4px;
+}
+
+.archetype-sub {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--gold);
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.archetype-desc {
+  font-size: 0.95rem;
+  color: var(--dim);
+  line-height: 1.6;
+  font-style: italic;
+  margin-bottom: 14px;
+}
+
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 1px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 1px;
+  color: var(--dim);
+}
+
+/* Good-Evil meter */
+.ge-meter {
+  position: relative;
+  height: 24px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--evil), #555 40%, #555 60%, var(--good));
+  margin: 8px 0 14px;
+  overflow: visible;
+}
+
+.ge-needle {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px; height: 14px;
+  background: var(--white);
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 10px rgba(255,255,255,0.4);
+  transition: left 1s cubic-bezier(0.4,0,0.2,1);
+}
+
+.ge-labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--dim);
+  margin-bottom: 8px;
+}
+
+.ge-verdict {
+  font-family: 'Cinzel', serif;
+  font-size: 1.1rem;
+  text-align: center;
+  margin-top: 8px;
+}
+
+/* Tiers */
+.tier-block { margin-bottom: 16px; }
+.tier-name {
+  font-family: 'Cinzel', serif;
+  font-size: 1.4rem;
+  color: var(--white);
+  margin-bottom: 4px;
+}
+.tier-score {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--gold);
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.mini-bars { display: flex; flex-direction: column; gap: 8px; }
+.mini-bar-row { }
+.mini-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--dim);
+  margin-bottom: 3px;
+}
+.mini-track {
+  height: 4px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.mini-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+  width: 0;
+}
+
+/* Impact score - full width */
+.impact-card {
+  grid-column: span 2;
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  padding: 24px 30px;
+}
+
+@media (max-width: 640px) { .impact-card { grid-column: span 1; flex-direction: column; text-align: center; } }
+
+.impact-number {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(3rem, 8vw, 5rem);
+  font-weight: 900;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.impact-desc { flex: 1; }
+.impact-title {
+  font-family: 'Cinzel', serif;
+  font-size: 1.1rem;
+  letter-spacing: 3px;
+  color: var(--white);
+  margin-bottom: 6px;
+}
+.impact-formula {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--dim);
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+}
+.impact-note {
+  font-size: 0.9rem;
+  color: var(--dim);
+  line-height: 1.5;
+  font-style: italic;
+}
+
+/* SHARE CARD */
+.share-section {
+  margin-top: 30px;
+  text-align: center;
+}
+
+.share-card-wrap {
+  display: inline-block;
+  background: linear-gradient(135deg, #0c1020, #0a0c18);
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  padding: 30px 40px;
+  position: relative;
+  overflow: hidden;
+  max-width: 400px;
+  width: 100%;
+}
+
+.share-card-wrap::before {
+  content: '';
+  position: absolute;
+  top: -50%; left: -50%;
+  width: 200%; height: 200%;
+  background: radial-gradient(ellipse at center, rgba(200,169,110,0.04) 0%, transparent 60%);
+}
+
+.share-title {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 4px;
+  color: var(--dim);
+  margin-bottom: 12px;
+}
+
+.share-coord {
+  font-family: 'Cinzel', serif;
+  font-size: 1.5rem;
+  color: var(--gold);
+  letter-spacing: 2px;
+  margin-bottom: 6px;
+}
+
+.share-values {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--text);
+  letter-spacing: 2px;
+  margin-bottom: 16px;
+}
+
+.share-type {
+  font-family: 'Cinzel', serif;
+  font-size: 1.1rem;
+  color: var(--white);
+  margin-bottom: 14px;
+}
+
+.share-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  margin: 14px 0;
+}
+
+.share-cta {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--dim);
+  letter-spacing: 2px;
+  font-style: italic;
+}
+
+.share-btn {
+  display: inline-block;
+  margin-top: 16px;
+  background: transparent;
+  border: 1px solid var(--gold);
+  border-radius: 2px;
+  color: var(--gold);
+  font-family: 'Cinzel', serif;
+  font-size: 0.8rem;
+  letter-spacing: 3px;
+  padding: 10px 24px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.share-btn:hover { background: var(--gold); color: var(--bg); }
+
+.ornament {
+  color: var(--gold);
+  font-size: 0.9rem;
+  letter-spacing: 8px;
+  opacity: 0.4;
+}
+
+/* ChatGPT hint banner */
+.ai-hint {
+  background: rgba(74,143,255,0.05);
+  border: 1px solid rgba(74,143,255,0.15);
+  border-radius: 3px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.ai-hint-icon { font-size: 1.5rem; flex-shrink: 0; }
+
+.ai-hint-text p {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--dim);
+  line-height: 1.7;
+}
+
+.ai-hint-text strong { color: var(--text); }
+
+.copy-prompt-btn {
+  background: transparent;
+  border: 1px solid rgba(74,143,255,0.3);
+  border-radius: 2px;
+  color: var(--accent2);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 1px;
+  padding: 5px 12px;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: all 0.2s;
+}
+
+.copy-prompt-btn:hover { background: rgba(74,143,255,0.1); }
+
+.error-msg {
+  color: #cc4444;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem;
+  margin-top: 6px;
+  display: none;
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo-line">◈ analytical framework ◈</div>
+    <h1>Human <span>Coordinate</span> System</h1>
+    <p class="tagline">Map your position in human space</p>
+  </header>
+
+  <!-- MODE TABS -->
+  <div class="mode-tabs">
+    <div class="mode-tab active" onclick="setMode('quiz')" id="tab-quiz">
+      <span class="tab-icon">📜</span>
+      <div class="tab-title">PERSONALITY TEST</div>
+      <div class="tab-sub">// 20 questions · auto-calculated</div>
+    </div>
+    <div class="mode-tab" onclick="setMode('manual')" id="tab-manual">
+      <span class="tab-icon">⚙</span>
+      <div class="tab-title">MANUAL / PASTE</div>
+      <div class="tab-sub">// sliders or paste from AI</div>
+    </div>
+  </div>
+
+  <!-- QUIZ MODE -->
+  <div class="section active" id="section-quiz">
+    <div class="quiz-progress">
+      <span class="progress-text" id="qProgressText">Q 1 / 20</span>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="qProgressBar" style="width:0%"></div>
+      </div>
+    </div>
+    <div id="questionArea"></div>
+  </div>
+
+  <!-- MANUAL MODE -->
+  <div class="section" id="section-manual">
+
+    <div class="ai-hint">
+      <div class="ai-hint-icon">🤖</div>
+      <div class="ai-hint-text">
+        <p><strong>ChatGPT / Claude Integration</strong><br>
+        Ask your AI: <em>"Based on our chats, estimate my coordinates in the model (I,M,P,B,S) where I=Intelligence, M=Morality (−100 to +100), P=Power Drive, B=Ideology (−100 to +100), S=Extremism."</em><br>
+        Then paste the result below — or use the sliders.</p>
+        <button class="copy-prompt-btn" onclick="copyPrompt()">COPY PROMPT</button>
+      </div>
+    </div>
+
+    <div class="paste-area">
+      <div class="paste-label">▸ PASTE COORDINATES</div>
+      <div class="paste-input-row">
+        <textarea id="coordInput" placeholder="e.g. (72, 68, 61, 38, 34)"></textarea>
+        <button class="analyze-btn" style="width:auto;padding:0 20px;display:inline-block;" onclick="parsePaste()"><span>PARSE</span></button>
+      </div>
+      <div class="error-msg" id="pasteError">⚠ Use format (I, M, P, B, S) with 5 numbers.</div>
+    </div>
+
+    <div class="manual-grid">
+      <div class="slider-card">
+        <div class="slider-header">
+          <span class="slider-name">I · Intelligence</span>
+          <span class="slider-val" id="val-I">50</span>
+        </div>
+        <div class="slider-desc">Analytical depth, abstract reasoning, systems thinking</div>
+        <div class="slider-range"><span>0</span><span>100</span></div>
+        <input type="range" min="0" max="100" value="50" oninput="updateSlider('I',this.value)" id="slider-I">
+      </div>
+      <div class="slider-card">
+        <div class="slider-header">
+          <span class="slider-name">M · Morality</span>
+          <span class="slider-val" id="val-M">0</span>
+        </div>
+        <div class="slider-desc">−100 Evil ↔ +100 Saintly. Ethical orientation.</div>
+        <div class="slider-range"><span>−100</span><span>+100</span></div>
+        <input type="range" min="-100" max="100" value="0" oninput="updateSlider('M',this.value)" id="slider-M">
+      </div>
+      <div class="slider-card">
+        <div class="slider-header">
+          <span class="slider-name">P · Power Drive</span>
+          <span class="slider-val" id="val-P">50</span>
+        </div>
+        <div class="slider-desc">Ambition, desire for influence, execution will</div>
+        <div class="slider-range"><span>0</span><span>100</span></div>
+        <input type="range" min="0" max="100" value="50" oninput="updateSlider('P',this.value)" id="slider-P">
+      </div>
+      <div class="slider-card">
+        <div class="slider-header">
+          <span class="slider-name">B · Ideology</span>
+          <span class="slider-val" id="val-B">0</span>
+        </div>
+        <div class="slider-desc">−100 Progressive ↔ +100 Traditional/Civilizational</div>
+        <div class="slider-range"><span>−100</span><span>+100</span></div>
+        <input type="range" min="-100" max="100" value="0" oninput="updateSlider('B',this.value)" id="slider-B">
+      </div>
+      <div class="slider-card" style="grid-column: span 1;">
+        <div class="slider-header">
+          <span class="slider-name">S · Extremism</span>
+          <span class="slider-val" id="val-S">25</span>
+        </div>
+        <div class="slider-desc">Rigidity of beliefs; 0 = fully open, 100 = fanatical</div>
+        <div class="slider-range"><span>0</span><span>100</span></div>
+        <input type="range" min="0" max="100" value="25" oninput="updateSlider('S',this.value)" id="slider-S">
+      </div>
+    </div>
+
+    <button class="analyze-btn" onclick="analyzeManual()"><span>◆ GENERATE PROFILE ◆</span></button>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <div class="results-header">
+      <h2>PROFILE ANALYSIS</h2>
+      <div class="coord-display" id="resCoord"></div>
+    </div>
+
+    <div class="results-grid">
+
+      <!-- Radar -->
+      <div class="result-card" style="animation-delay:0.0s">
+        <div class="card-label">▸ DIMENSIONAL RADAR</div>
+        <div class="radar-wrap">
+          <canvas id="radarChart" width="280" height="280"></canvas>
+        </div>
+      </div>
+
+      <!-- Archetype -->
+      <div class="result-card" style="animation-delay:0.1s">
+        <div class="card-label">▸ ARCHETYPE</div>
+        <div class="archetype-name" id="archetypeName"></div>
+        <div class="archetype-sub" id="archetypeSub"></div>
+        <div class="archetype-desc" id="archetypeDesc"></div>
+        <div class="tags" id="archetypeTags"></div>
+      </div>
+
+      <!-- Good-Evil -->
+      <div class="result-card" style="animation-delay:0.2s">
+        <div class="card-label">▸ MORAL ALIGNMENT</div>
+        <div class="ge-labels"><span style="color:#cc3333">◈ EVIL</span><span>NEUTRAL</span><span style="color:#33cc88">GOOD ◈</span></div>
+        <div class="ge-meter"><div class="ge-needle" id="geNeedle"></div></div>
+        <div class="ge-verdict" id="geVerdict"></div>
+        <div style="margin-top:12px; font-family:'Share Tech Mono',monospace; font-size:0.7rem; color:var(--dim); letter-spacing:1px;" id="geFormula"></div>
+      </div>
+
+      <!-- Tiers -->
+      <div class="result-card" style="animation-delay:0.3s">
+        <div class="card-label">▸ INTELLIGENCE TIER & SCORES</div>
+        <div class="tier-block">
+          <div class="tier-name" id="tierName"></div>
+          <div class="tier-score" id="tierScore"></div>
+        </div>
+        <div class="mini-bars" id="miniBars"></div>
+      </div>
+
+      <!-- Impact score -->
+      <div class="result-card impact-card" style="animation-delay:0.4s">
+        <div class="impact-number" id="impactNum" style="color:var(--gold)"></div>
+        <div class="impact-desc">
+          <div class="card-label">▸ IMPACT SCORE</div>
+          <div class="impact-title">HISTORICAL INFLUENCE POTENTIAL</div>
+          <div class="impact-formula" id="impactFormula"></div>
+          <div class="impact-note" id="impactNote"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SHARE CARD -->
+    <div class="share-section">
+      <div class="card-label" style="margin-bottom:16px;">▸ SHARE YOUR PROFILE</div>
+      <div class="share-card-wrap" id="shareCard">
+        <div class="share-title">HUMAN COORDINATE SYSTEM</div>
+        <div class="ornament">— ◆ —</div>
+        <div class="share-coord" id="shareCoord"></div>
+        <div class="share-values" id="shareValues"></div>
+        <div class="share-type" id="shareType"></div>
+        <div class="share-divider"></div>
+        <div class="share-cta">Where are you in human space?</div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:var(--dim);margin-top:6px;letter-spacing:1px;">hcs-app.io</div>
+      </div>
+      <br>
+      <button class="share-btn" onclick="copyShare()">COPY SHARE TEXT</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+const QUESTIONS = [
+  { text: "When you encounter a complex problem, your first instinct is to:", axis:'I', options:[
+    {text:"Break it into parts and find a logical structure", score:1.0},
+    {text:"Trust your gut and act", score:0.2},
+    {text:"Ask others what they think", score:0.4},
+    {text:"Wait and observe more before deciding", score:0.6}
+  ]},
+  { text: "You enjoy reading or thinking about abstract topics like philosophy, history, or systems.", axis:'I', options:[
+    {text:"Strongly yes — it's my main interest", score:1.0},
+    {text:"Sometimes, when I'm in the mood", score:0.6},
+    {text:"Rarely, I prefer practical things", score:0.2},
+    {text:"Not really", score:0.0}
+  ]},
+  { text: "If your original theory turns out to be wrong, you:", axis:'I', options:[
+    {text:"Update my view — being right matters more than being consistent", score:1.0},
+    {text:"Feel uncomfortable but try to adjust", score:0.7},
+    {text:"Look for reasons my original view was partly right", score:0.3},
+    {text:"Stick with my original view — I trust my intuition", score:0.0}
+  ]},
+  { text: "You see a stranger struggling with heavy bags. You:", axis:'M', options:[
+    {text:"Immediately help without thinking", score:1.0},
+    {text:"Help if it's not too inconvenient", score:0.6},
+    {text:"Feel the urge but don't act", score:0.2},
+    {text:"Don't particularly notice", score:-0.2}
+  ]},
+  { text: "When making decisions that affect others, your priority is:", axis:'M', options:[
+    {text:"What is fair and right for everyone", score:1.0},
+    {text:"What benefits the people I care about", score:0.4},
+    {text:"What benefits me while avoiding clear harm to others", score:0.1},
+    {text:"Whatever achieves my goal most efficiently", score:-0.3}
+  ]},
+  { text: "When you hear about corruption or injustice, you feel:", axis:'M', options:[
+    {text:"Genuine outrage and desire to act", score:1.0},
+    {text:"Concerned but resigned", score:0.5},
+    {text:"Mildly bothered — the world has always been this way", score:0.0},
+    {text:"Curious about why it works that way", score:0.2}
+  ]},
+  { text: "Your biggest personal ambition is:", axis:'P', options:[
+    {text:"To build something that outlasts me — a legacy", score:1.0},
+    {text:"To reach a powerful position or have significant influence", score:0.8},
+    {text:"To achieve success in my field and be recognized", score:0.5},
+    {text:"To live well and be content", score:0.1}
+  ]},
+  { text: "When you have a big idea, you:", axis:'P', options:[
+    {text:"Start building it immediately", score:1.0},
+    {text:"Plan carefully, then execute", score:0.7},
+    {text:"Talk about it a lot but struggle to start", score:0.3},
+    {text:"Enjoy the idea — execution feels like a different person's job", score:0.0}
+  ]},
+  { text: "How do you feel about holding authority over others?", axis:'P', options:[
+    {text:"Natural — I find it energizing", score:1.0},
+    {text:"Comfortable when necessary", score:0.6},
+    {text:"I prefer influence without formal authority", score:0.4},
+    {text:"I avoid it — it feels like a burden", score:0.0}
+  ]},
+  { text: "Your view on tradition and ancestral culture:", axis:'B', options:[
+    {text:"Sacred — we must preserve and build on what our ancestors created", score:1.0},
+    {text:"Valuable — it grounds us, even if some things need updating", score:0.5},
+    {text:"Mixed — good and bad parts; evaluate case by case", score:0.0},
+    {text:"Often a barrier — progress requires questioning the past", score:-0.5}
+  ]},
+  { text: "On social organization, you believe:", axis:'B', options:[
+    {text:"Hierarchical structures based on merit and tradition are natural", score:1.0},
+    {text:"Some hierarchy is needed for order", score:0.4},
+    {text:"Equality should be the primary goal", score:-0.4},
+    {text:"Radical restructuring of society is needed", score:-1.0}
+  ]},
+  { text: "The role of religion and spirituality in civilization is:", axis:'B', options:[
+    {text:"Central — it provides meaning, morality, and cohesion", score:1.0},
+    {text:"Important for many, though not for everyone", score:0.3},
+    {text:"A personal choice with no role in public life", score:-0.3},
+    {text:"Often harmful — a relic of superstition", score:-0.8}
+  ]},
+  { text: "When someone challenges your deeply held belief, you:", axis:'S', options:[
+    {text:"Defend it vigorously — it is foundational", score:1.0},
+    {text:"Engage but feel it's hard to shift", score:0.6},
+    {text:"Genuinely consider their point", score:0.2},
+    {text:"Welcome it — I hold beliefs loosely", score:0.0}
+  ]},
+  { text: "Can people with opposing worldviews be good and intelligent?", axis:'S', options:[
+    {text:"Rarely — wrong worldviews corrupt character", score:1.0},
+    {text:"Possible, but very unlikely on core issues", score:0.6},
+    {text:"Usually yes — we can disagree and both be sincere", score:0.1},
+    {text:"Of course — I seek their perspectives", score:0.0}
+  ]},
+  { text: "If your community or nation were under threat, you would:", axis:'S', options:[
+    {text:"Fight by any means necessary — no compromise", score:1.0},
+    {text:"Fight firmly but within ethical limits", score:0.5},
+    {text:"Seek negotiated solutions first", score:0.2},
+    {text:"Question whether 'threat' is the right frame", score:0.0}
+  ]},
+  { text: "How often do you construct or analyze abstract models or frameworks?", axis:'I', options:[
+    {text:"Constantly — it's how I naturally think", score:1.0},
+    {text:"Often, in areas I care about", score:0.7},
+    {text:"Occasionally", score:0.3},
+    {text:"Rarely", score:0.0}
+  ]},
+  { text: "When a close friend needs help but it costs you significantly:", axis:'M', options:[
+    {text:"I help — that is what loyalty means", score:0.8},
+    {text:"I help within my capacity", score:0.6},
+    {text:"I weigh the cost honestly first", score:0.2},
+    {text:"I help only if I can afford it with no real sacrifice", score:-0.1}
+  ]},
+  { text: "Your relationship with long-term projects:", axis:'P', options:[
+    {text:"I pursue them with discipline over years", score:1.0},
+    {text:"I start strong but often need renewal of motivation", score:0.5},
+    {text:"I struggle to sustain focus across months", score:0.2},
+    {text:"I prefer quick visible results", score:0.0}
+  ]},
+  { text: "On radical social change:", axis:'B', options:[
+    {text:"Society evolves best through slow, tested reform — revolution is destructive", score:0.8},
+    {text:"Change is sometimes necessary but must preserve core values", score:0.3},
+    {text:"Meaningful change requires challenging dominant structures", score:-0.3},
+    {text:"Current systems must be dismantled to create something better", score:-0.9}
+  ]},
+  { text: "Moral truth is:", axis:'S', options:[
+    {text:"Absolute — some things are right or wrong regardless of opinion", score:0.9},
+    {text:"Largely fixed but applied differently in context", score:0.5},
+    {text:"Evolving — every generation must reexamine inherited values", score:0.1},
+    {text:"Relative — morality is constructed by culture and power", score:0.0}
+  ]},
+];
+
+// ─── STATE ──────────────────────────────────────────────────────────────────
+let currentQ = 0;
+let quizAnswers = []; // {axis, score}
+let manualVals = {I:50, M:0, P:50, B:0, S:25};
+let lastCoords = null;
+
+// ─── QUIZ ────────────────────────────────────────────────────────────────────
+function renderQuestion() {
+  const q = QUESTIONS[currentQ];
+  const pct = (currentQ / QUESTIONS.length) * 100;
+  document.getElementById('qProgressText').textContent = `Q ${currentQ+1} / ${QUESTIONS.length}`;
+  document.getElementById('qProgressBar').style.width = pct+'%';
+
+  document.getElementById('questionArea').innerHTML = `
+    <div class="question-card">
+      <div class="q-number">QUESTION ${String(currentQ+1).padStart(2,'0')} · ${axisLabel(q.axis)}</div>
+      <div class="q-text">${q.text}</div>
+      <div class="answers">
+        ${q.options.map((o,i) => `
+          <button class="answer-btn" onclick="selectAnswer(${i})">
+            ${String.fromCharCode(65+i)}. ${o.text}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function axisLabel(a) {
+  return {I:'Intelligence',M:'Morality',P:'Power Drive',B:'Ideology',S:'Extremism'}[a];
+}
+
+function selectAnswer(i) {
+  const q = QUESTIONS[currentQ];
+  quizAnswers.push({axis: q.axis, score: q.options[i].score});
+  currentQ++;
+  if (currentQ < QUESTIONS.length) {
+    renderQuestion();
+  } else {
+    computeQuiz();
+  }
+}
+
+function computeQuiz() {
+  const sums = {I:[], M:[], P:[], B:[], S:[]};
+  quizAnswers.forEach(a => sums[a.axis].push(a.score));
+
+  const avg = ax => {
+    const arr = sums[ax];
+    if (!arr.length) return 50;
+    return arr.reduce((a,b)=>a+b,0) / arr.length;
+  };
+
+  // Map 0-1 scores to axis ranges
+  const I = Math.round(avg('I') * 100);
+  const M = Math.round(avg('M') * 100); // -100 to 100
+  const P = Math.round(avg('P') * 100);
+  const B = Math.round(avg('B') * 100); // -100 to 100
+  const S = Math.round(avg('S') * 100);
+
+  renderResults({I,M,P,B,S});
+}
+
+// ─── MODE ────────────────────────────────────────────────────────────────────
+function setMode(m) {
+  document.getElementById('tab-quiz').classList.toggle('active', m==='quiz');
+  document.getElementById('tab-manual').classList.toggle('active', m==='manual');
+  document.getElementById('section-quiz').classList.toggle('active', m==='quiz');
+  document.getElementById('section-manual').classList.toggle('active', m==='manual');
+  document.getElementById('results').style.display = 'none';
+  if (m === 'quiz') { currentQ=0; quizAnswers=[]; renderQuestion(); }
+}
+
+// ─── MANUAL ──────────────────────────────────────────────────────────────────
+function updateSlider(ax, val) {
+  manualVals[ax] = Number(val);
+  document.getElementById('val-'+ax).textContent = val;
+}
+
+function parsePaste() {
+  const raw = document.getElementById('coordInput').value;
+  const nums = raw.match(/-?\d+(\.\d+)?/g);
+  const err = document.getElementById('pasteError');
+  if (!nums || nums.length < 5) { err.style.display='block'; return; }
+  err.style.display='none';
+  const [I,M,P,B,S] = nums.slice(0,5).map(Number);
+  // Set sliders
+  setSlider('I', clamp(I,0,100));
+  setSlider('M', clamp(M,-100,100));
+  setSlider('P', clamp(P,0,100));
+  setSlider('B', clamp(B,-100,100));
+  setSlider('S', clamp(S,0,100));
+}
+
+function setSlider(ax, val) {
+  manualVals[ax] = val;
+  document.getElementById('slider-'+ax).value = val;
+  document.getElementById('val-'+ax).textContent = val;
+}
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+function analyzeManual() {
+  renderResults({...manualVals});
+}
+
+function copyPrompt() {
+  const prompt = `Based on our conversations, estimate my coordinates in the Human Coordinate System (I, M, P, B, S) where:
+I = Intelligence (0–100)
+M = Morality (−100 to +100, negative = selfish/harmful, positive = altruistic)
+P = Power Drive (0–100)
+B = Ideology Direction (−100 = Progressive, +100 = Traditional/Civilizational)
+S = Extremism/Rigidity (0–100)
+Please give me the 5 numbers in format: (I, M, P, B, S)`;
+  navigator.clipboard.writeText(prompt).then(() => {
+    const btn = document.querySelector('.copy-prompt-btn');
+    btn.textContent = 'COPIED ✓';
+    setTimeout(() => btn.textContent='COPY PROMPT', 2000);
+  });
+}
+
+// ─── ARCHETYPES ──────────────────────────────────────────────────────────────
+function getArchetype(I, M, P, B, S) {
+  if (I >= 70 && M >= 60 && P >= 65)
+    return {name:'Philosopher-King', sub:'THE RARE SYNTHESIS', desc:'Intellect, morality, and drive unified. You see the world clearly AND want to improve it AND will actually act. History rarely produces this combination.', tags:['VISIONARY','BUILDER','MORAL']};
+  if (I >= 70 && P >= 70 && M < 30)
+    return {name:'The Strategist', sub:'COLD INTELLIGENCE', desc:'You think in systems and act decisively, but without strong moral constraints. History\'s most effective — and dangerous — actors carry this profile.', tags:['CALCULATING','EFFECTIVE','AMORAL']};
+  if (I >= 70 && M >= 60 && P < 45)
+    return {name:'The Philosopher', sub:'THINKER WITHOUT SWORD', desc:'Deep, moral, wise — but not driven to power. You shape the world through ideas. Your words outlast empires. Execution is your frontier.', tags:['THINKER','ETHICAL','DETACHED']};
+  if (M >= 70 && P < 40 && I < 55)
+    return {name:'The Caretaker', sub:'MORAL BACKBONE', desc:'Pure-hearted and loyal. You may not lead revolutions, but you hold communities together. Underestimated — civilization cannot survive without you.', tags:['COMPASSIONATE','LOYAL','STABLE']};
+  if (P >= 80 && S >= 60 && M < 30)
+    return {name:'The Crusader', sub:'FORCE OF WILL', desc:'You burn with conviction and drive. Whether your cause is righteous determines whether history calls you a hero or a tyrant.', tags:['DRIVEN','RELENTLESS','POLARIZING']};
+  if (I >= 65 && B > 50 && P >= 55)
+    return {name:'Civilizational Builder', sub:'LONG-GAME THINKER', desc:'Tradition + ambition + intelligence. You think in centuries. Your concern is cultural and institutional legacy — the long arc of a civilization.', tags:['TRADITIONALIST','MACRO-THINKER','LEGACY']};
+  if (S >= 70 && M >= 50)
+    return {name:'The Ideological Warrior', sub:'COMMITTED FIGHTER', desc:'You hold strong moral convictions and fight for them absolutely. This creates consistency and force — but the rigidity can become a cage.', tags:['PRINCIPLED','ZEALOUS','COMMITTED']};
+  if (I >= 60 && S <= 30 && P < 55)
+    return {name:'The Analytical Explorer', sub:'EVOLVING MIND', desc:'Curious, open, still forming. You question everything, including yourself. High ceiling if execution follows. The world needs more honest questioners.', tags:['CURIOUS','OPEN','GROWING']};
+  if (M < -30 && P >= 60 && S >= 50)
+    return {name:'The Dark Operator', sub:'CALCULATED MALEVOLENCE', desc:'High ambition, low morality, rigid worldview. This combination has driven history\'s most destructive actors. The question is what you choose to do with it.', tags:['DANGEROUS','DRIVEN','AMORAL']};
+  if (I < 40 && M >= 50 && S < 40)
+    return {name:'The Simple Goodhearted', sub:'PURE OF HEART', desc:'Not a systems thinker, but genuine and kind. Your simplicity is a strength — you act from the heart without overthinking, and that has its own power.', tags:['KIND','GENUINE','GROUNDED']};
+  return {name:'The Complex', sub:'UNDEFINED ARCHETYPE', desc:'Your profile resists easy classification. Competing drives, mixed signals, unresolved tensions. This isn\'t weakness — it may mean you\'re still becoming.', tags:['HYBRID','UNRESOLVED','BECOMING']};
+}
+
+// ─── RENDER RESULTS ──────────────────────────────────────────────────────────
+function renderResults(coords) {
+  lastCoords = coords;
+  const {I, M, P, B, S} = coords;
+
+  // Coord display
+  document.getElementById('resCoord').textContent = `( I:${I}  M:${M}  P:${P}  B:${B}  S:${S} )`;
+
+  // Radar (normalize for display — all to 0-100 range)
+  const radarVals = [I, (M+100)/2, P, (B+100)/2, S];
+  drawRadar(document.getElementById('radarChart'), radarVals);
+
+  // Archetype
+  const arch = getArchetype(I, M, P, B, S);
+  document.getElementById('archetypeName').textContent = arch.name;
+  document.getElementById('archetypeSub').textContent = arch.sub;
+  document.getElementById('archetypeDesc').textContent = arch.desc;
+  document.getElementById('archetypeTags').innerHTML = arch.tags.map(t => `<span class="tag">${t}</span>`).join('');
+
+  // Good-Evil meter
+  // Goodness = M - (S/2), range -100 to 100
+  const goodness = M - S/2;
+  const needlePct = ((goodness + 150) / 300) * 100; // map -150..150 to 0%..100%
+  const clampedPct = Math.max(5, Math.min(95, needlePct));
+  setTimeout(() => {
+    document.getElementById('geNeedle').style.left = clampedPct+'%';
+  }, 100);
+  const verdictColor = goodness > 20 ? '#33cc88' : goodness < -20 ? '#cc3333' : '#aaa';
+  const verdictText = goodness > 50 ? '✦ Genuinely Good' : goodness > 20 ? '✦ Positive Alignment' : goodness > -20 ? '◈ Neutral' : goodness > -50 ? '◈ Morally Ambiguous' : '◈ Dangerous Alignment';
+  document.getElementById('geVerdict').innerHTML = `<span style="color:${verdictColor}">${verdictText}</span>`;
+  document.getElementById('geFormula').textContent = `Goodness = M − (S÷2) = ${M} − ${S/2} = ${goodness.toFixed(1)}`;
+
+  // Intelligence tier
+  const tierData = I >= 85 ? {name:'Exceptional', color:'#c8a96e'} :
+    I >= 70 ? {name:'High', color:'#4a8fff'} :
+    I >= 50 ? {name:'Above Average', color:'#33cc88'} :
+    I >= 30 ? {name:'Average', color:'#aaa'} : {name:'Low', color:'#cc3333'};
+  document.getElementById('tierName').innerHTML = `<span style="color:${tierData.color}">${tierData.name}</span>`;
+  document.getElementById('tierScore').textContent = `INTELLIGENCE · ${I}/100`;
+
+  const axes = [
+    {label:'Intelligence', val:I, max:100, color:'#c8a96e'},
+    {label:'Morality', val:M, max:100, color:'#33cc88', offset:100},
+    {label:'Power Drive', val:P, max:100, color:'#4a8fff'},
+    {label:'Ideology', val:B, max:100, color:'#aa77ff', offset:100},
+    {label:'Extremism', val:S, max:100, color:'#ff5566'},
+  ];
+  document.getElementById('miniBars').innerHTML = axes.map((a,i) => {
+    const displayVal = a.offset !== undefined ? a.val + a.offset : a.val;
+    const pct = ((displayVal) / (a.max + (a.offset||0))) * 100;
+    return `<div class="mini-bar-row">
+      <div class="mini-bar-label"><span>${a.label}</span><span style="color:${a.color}">${a.val}</span></div>
+      <div class="mini-track"><div class="mini-fill" id="mf${i}" style="background:${a.color}; width:0%"></div></div>
+    </div>`;
+  }).join('');
+  setTimeout(() => {
+    axes.forEach((_,i) => {
+      const el = document.getElementById('mf'+i);
+      const a = axes[i];
+      const displayVal = a.offset !== undefined ? a.val + a.offset : a.val;
+      const pct = ((displayVal) / (a.max + (a.offset||0))) * 100;
+      if(el) el.style.width = Math.max(2,pct)+'%';
+    });
+  }, 200);
+
+  // Impact
+  const impact = Math.round((I * P) / 100);
+  const impactColor = impact >= 70 ? '#c8a96e' : impact >= 45 ? '#4a8fff' : impact >= 25 ? '#33cc88' : '#888';
+  document.getElementById('impactNum').textContent = impact;
+  document.getElementById('impactNum').style.color = impactColor;
+  document.getElementById('impactFormula').textContent = `Impact = (I × P) ÷ 100 = (${I} × ${P}) ÷ 100 = ${impact}`;
+  const impactNote = impact >= 70 ? 'World-historical potential. The combination of your intelligence and drive places you in the territory of people who actually change things.'
+    : impact >= 45 ? 'Significant potential. With focus and execution, your influence can extend well beyond your immediate circle.'
+    : impact >= 25 ? 'Moderate potential. Real impact is achievable in your chosen domain with sustained effort.'
+    : 'Early stage. Either intelligence or drive needs development to create broad impact.';
+  document.getElementById('impactNote').textContent = impactNote;
+
+  // Share card
+  document.getElementById('shareCoord').textContent = `(I,M,P,B,S)`;
+  document.getElementById('shareValues').textContent = `(${I}, ${M}, ${P}, ${B}, ${S})`;
+  document.getElementById('shareType').textContent = `Type: ${arch.name}`;
+
+  // Show
+  const res = document.getElementById('results');
+  res.style.display = 'block';
+  res.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function copyShare() {
+  if (!lastCoords) return;
+  const {I,M,P,B,S} = lastCoords;
+  const arch = getArchetype(I,M,P,B,S);
+  const text = `My Human Coordinate\n\n(I, M, P, B, S)\n(${I}, ${M}, ${P}, ${B}, ${S})\n\nType: ${arch.name}\n\nWhere are you in human space?`;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.share-btn');
+    btn.textContent = 'COPIED ✓';
+    setTimeout(() => btn.textContent='COPY SHARE TEXT', 2000);
+  });
+}
+
+// ─── RADAR ───────────────────────────────────────────────────────────────────
+const RADAR_AXES = [
+  {label:'I',color:'#c8a96e'},
+  {label:'M',color:'#33cc88'},
+  {label:'P',color:'#4a8fff'},
+  {label:'B',color:'#aa77ff'},
+  {label:'S',color:'#ff5566'},
+];
+
+function drawRadar(canvas, vals) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H/2, R = Math.min(W,H)*0.34, N = 5;
+  ctx.clearRect(0,0,W,H);
+
+  for (let r=1; r<=5; r++) {
+    ctx.beginPath();
+    for (let i=0; i<N; i++) {
+      const a = (i/N)*Math.PI*2 - Math.PI/2;
+      const rr = R*r/5;
+      i===0 ? ctx.moveTo(cx+Math.cos(a)*rr, cy+Math.sin(a)*rr)
+            : ctx.lineTo(cx+Math.cos(a)*rr, cy+Math.sin(a)*rr);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = r===5 ? 'rgba(200,169,110,0.15)' : 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 1; ctx.stroke();
+  }
+
+  RADAR_AXES.forEach((ax, i) => {
+    const a = (i/N)*Math.PI*2 - Math.PI/2;
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.lineTo(cx+Math.cos(a)*R, cy+Math.sin(a)*R);
+    ctx.strokeStyle='rgba(255,255,255,0.07)'; ctx.lineWidth=1; ctx.stroke();
+
+    const lx = cx+Math.cos(a)*(R+22), ly = cy+Math.sin(a)*(R+22);
+    ctx.fillStyle = ax.color;
+    ctx.font = 'bold 11px Cinzel,serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(ax.label, lx, ly);
+  });
+
+  ctx.beginPath();
+  vals.forEach((v, i) => {
+    const a = (i/N)*Math.PI*2 - Math.PI/2;
+    const r = (v/100)*R;
+    i===0 ? ctx.moveTo(cx+Math.cos(a)*r, cy+Math.sin(a)*r)
+          : ctx.lineTo(cx+Math.cos(a)*r, cy+Math.sin(a)*r);
+  });
+  ctx.closePath();
+  const grad = ctx.createRadialGradient(cx,cy,0,cx,cy,R);
+  grad.addColorStop(0,'rgba(200,169,110,0.3)');
+  grad.addColorStop(1,'rgba(74,143,255,0.08)');
+  ctx.fillStyle=grad; ctx.fill();
+  ctx.strokeStyle='rgba(200,169,110,0.7)'; ctx.lineWidth=1.5; ctx.stroke();
+
+  vals.forEach((v,i) => {
+    const a = (i/N)*Math.PI*2 - Math.PI/2;
+    const r = (v/100)*R;
+    const x = cx+Math.cos(a)*r, y = cy+Math.sin(a)*r;
+    ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2);
+    ctx.fillStyle=RADAR_AXES[i].color; ctx.fill();
+    ctx.strokeStyle='#0a0f1e'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.7)';
+    ctx.font='9px Share Tech Mono,monospace';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(Math.round(v), cx+Math.cos(a)*(r+14), cy+Math.sin(a)*(r+14));
+  });
+}
+
+// Init
+renderQuestion();
+</script>
+</body>
+</html>
